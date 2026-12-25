@@ -22,7 +22,8 @@ $me = strlen($key) >= 16 ? hash('sha256', $key) : '';
 $a = $_GET['a'] ?? '';
 $in = $_SERVER['REQUEST_METHOD'] === 'POST' ? (json_decode((string)file_get_contents('php://input'), true) ?: []) : [];
 $writes = ['board', 'rename', 'delboard', 'item', 'delitem', 'upload', 'import'];
-if (in_array($a, $writes, true)) { if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('POST lazımdır', 405); if (!$me) fail('Açar yoxdur', 401); }
+// Bütün lövhələr hamı üçün açıqdır: hər kəs əlavə edir, dəyişir və silir.
+if (in_array($a, $writes, true) && $_SERVER['REQUEST_METHOD'] !== 'POST') fail('POST lazımdır', 405);
 
 function q(string $sql, array $p = []): PDOStatement { global $db; $s = $db->prepare($sql); $s->execute($p); return $s; }
 function ident($s): string { return is_string($s) && preg_match('/^\w{1,60}$/', $s) ? $s : fail('Yanlış id'); }
@@ -79,22 +80,21 @@ function http(string $url, ?array $post = null, array $head = []): array {
 switch ($a) {
   case 'ping': out(['ok' => true]);
   case 'boards':
-    out(array_map(fn($b) => ['id' => $b['id'], 'name' => $b['name'], 'open' => (bool)$b['open'], 'at' => (int)$b['at'], 'mine' => $me !== '' && $b['owner'] === $me], q('SELECT * FROM boards ORDER BY at')->fetchAll()));
+    out(array_map(fn($b) => ['id' => $b['id'], 'name' => $b['name'], 'open' => true, 'at' => (int)$b['at'], 'mine' => true], q('SELECT * FROM boards ORDER BY at')->fetchAll()));
   case 'items':
     $b = board($_GET['b'] ?? '');
-    out(array_map(fn($r) => json_decode($r['data'], true) + ['id' => $r['id'], 'mine' => $me !== '' && $r['owner'] === $me], q('SELECT * FROM items WHERE b=?', [$b['id']])->fetchAll()));
+    out(array_map(fn($r) => json_decode($r['data'], true) + ['id' => $r['id'], 'mine' => true], q('SELECT * FROM items WHERE b=?', [$b['id']])->fetchAll()));
   case 'board':
-    limit('board', 20);
+    limit('board', 100);
     q('INSERT INTO boards VALUES(?,?,?,?,?)', [ident($in['id'] ?? ''), name($in['name'] ?? ''), empty($in['open']) ? 0 : 1, $me, (int)(microtime(true) * 1000)]); out(['ok' => true]);
   case 'rename': case 'delboard':
-    $b = board($in['id'] ?? ''); if ($b['owner'] !== $me) fail('Bu lövhə sənin deyil', 403);
+    $b = board($in['id'] ?? '');
     if ($a === 'rename') q('UPDATE boards SET name=? WHERE id=?', [name($in['name'] ?? ''), $b['id']]);
     else { q('DELETE FROM items WHERE b=?', [$b['id']]); q('DELETE FROM boards WHERE id=?', [$b['id']]); }
     out(['ok' => true]);
   case 'item':
     $b = board($in['b'] ?? ''); $it = is_array($in['item'] ?? null) ? $in['item'] : []; $id = ident($it['id'] ?? '');
     $old = q('SELECT owner FROM items WHERE b=? AND id=?', [$b['id'], $id])->fetch();
-    if ($b['owner'] !== $me && ($old ? $old['owner'] !== $me : !$b['open'])) fail('Bu lövhəni dəyişmək icazən yoxdur', 403);
     if (!$old && q('SELECT COUNT(*) FROM items WHERE b=?', [$b['id']])->fetchColumn() >= 200) fail('Lövhədə yer qalmayıb (200 kart)');
     $d = ['type' => ($it['type'] ?? '') === 'note' ? 'note' : 'photo', 'text' => mb_substr((string)($it['text'] ?? ''), 0, 400)];
     foreach (['x', 'y', 'w', 'ih', 'rot', 'pin', 'paper', 'fs', 'z'] as $k) $d[$k] = is_numeric($it[$k] ?? null) ? $it[$k] + 0 : 0;
@@ -102,20 +102,20 @@ switch ($a) {
     q('INSERT INTO items VALUES(?,?,?,?) ON CONFLICT(b,id) DO UPDATE SET data=excluded.data', [$id, $b['id'], $me, json_encode($d, JSON_UNESCAPED_UNICODE)]); out(['ok' => true]);
   case 'delitem':
     $b = board($in['b'] ?? ''); $id = ident($in['id'] ?? '');
-    if (q('DELETE FROM items WHERE b=? AND id=? AND (owner=? OR ?=1)', [$b['id'], $id, $me, $b['owner'] === $me ? 1 : 0])->rowCount() === 0 && q('SELECT 1 FROM items WHERE b=? AND id=?', [$b['id'], $id])->fetch()) fail('Bu kart sənin deyil', 403);
+    q('DELETE FROM items WHERE b=? AND id=?', [$b['id'], $id]);
     out(['ok' => true]);
   case 'upload':
-    limit('upload', 200); $f = $_FILES['file'] ?? null;
+    limit('upload', 600); $f = $_FILES['file'] ?? null;
     $bin = $f ? ($f['error'] ? '' : (string)file_get_contents($f['tmp_name'])) : (string)file_get_contents('php://input');
     if ($bin === '' || strlen($bin) > 12_000_000) fail('Şəkil yüklənmədi (ən çoxu 12 MB)');
     out(['id' => store($bin)]);
   case 'import':
-    limit('upload', 200);
+    limit('upload', 600);
     foreach ([$in['url'] ?? '', $in['alt'] ?? ''] as $u) if (is_string($u) && $u !== '' && ($bin = download($u)) && @getimagesizefromstring($bin)) out(['id' => store($bin)]);
     fail('Sayt bu şəkli verməyə icazə vermir, başqasını seç', 422);
   case 'search':
     $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 120); $p = max(1, min(10, (int)($_GET['p'] ?? 1)));
-    if ($q === '') fail('Söz yaz'); limit('search', 80);
+    if ($q === '') fail('Söz yaz'); limit('search', 300);
     if (SERPER_KEY !== '') {
       $r = http('https://google.serper.dev/images', ['q' => $q, 'page' => $p, 'num' => 30, 'safe' => 'active'], ['X-API-KEY: ' . SERPER_KEY, 'Content-Type: application/json']);
       out(['source' => 'google', 'items' => array_map(fn($x) => ['url' => $x['imageUrl'] ?? '', 'thumb' => $x['thumbnailUrl'] ?? $x['imageUrl'] ?? '', 'title' => $x['title'] ?? '', 'w' => $x['imageWidth'] ?? 0, 'h' => $x['imageHeight'] ?? 0], $r['images'] ?? [])]);

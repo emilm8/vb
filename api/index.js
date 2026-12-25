@@ -111,24 +111,25 @@ async function handle(req) {
   if (a === 'img') return image(q.get('id'));
   if (a === 'ping') return json({ ok: true });
   const key = req.headers.get('x-key') || '', me = key.length >= 16 ? sha(key) : '';
-  if (writes.includes(a)) { if (req.method !== 'POST') fail('POST lazımdır', 405); if (!me) fail('Açar yoxdur', 401); }
+  // Bütün lövhələr hamı üçün açıqdır: hər kəs əlavə edir, dəyişir və silir.
+  if (writes.includes(a) && req.method !== 'POST') fail('POST lazımdır', 405);
   if (!['search', 'upload', 'import'].includes(a)) await init();
   const body = req.method === 'POST' && a !== 'upload' ? await req.json().catch(() => ({})) : {};
   const inp = body && typeof body === 'object' ? body : {};
 
   switch (a) {
     case 'boards':
-      return json((await sql`SELECT * FROM boards ORDER BY at`).map(b => ({ id: b.id, name: b.name, open: !!b.open, at: Number(b.at), mine: me !== '' && b.owner === me })));
+      return json((await sql`SELECT * FROM boards ORDER BY at`).map(b => ({ id: b.id, name: b.name, open: true, at: Number(b.at), mine: true })));
     case 'items': {
       const b = await board(q.get('b'));
-      return json((await sql`SELECT * FROM items WHERE b=${b.id}`).map(r => ({ ...JSON.parse(r.data), id: r.id, mine: me !== '' && r.owner === me })));
+      return json((await sql`SELECT * FROM items WHERE b=${b.id}`).map(r => ({ ...JSON.parse(r.data), id: r.id, mine: true })));
     }
     case 'board':
-      await limit(req, 'board', 20);
+      await limit(req, 'board', 100);
       await sql`INSERT INTO boards VALUES(${ident(inp.id)},${name(inp.name)},${inp.open ? 1 : 0},${me},${Date.now()})`;
       return json({ ok: true });
     case 'rename': case 'delboard': {
-      const b = await board(inp.id); if (b.owner !== me) fail('Bu lövhə sənin deyil', 403);
+      const b = await board(inp.id);
       if (a === 'rename') await sql`UPDATE boards SET name=${name(inp.name)} WHERE id=${b.id}`;
       else { await sql`DELETE FROM items WHERE b=${b.id}`; await sql`DELETE FROM boards WHERE id=${b.id}`; }
       return json({ ok: true });
@@ -136,7 +137,6 @@ async function handle(req) {
     case 'item': {
       const b = await board(inp.b), it = inp.item && typeof inp.item === 'object' ? inp.item : {}, id = ident(it.id);
       const [old] = await sql`SELECT owner FROM items WHERE b=${b.id} AND id=${id}`;
-      if (b.owner !== me && (old ? old.owner !== me : !b.open)) fail('Bu lövhəni dəyişmək icazən yoxdur', 403);
       if (!old) { const [{ n }] = await sql`SELECT COUNT(*)::int AS n FROM items WHERE b=${b.id}`; if (n >= 200) fail('Lövhədə yer qalmayıb (200 kart)'); }
       const d = { type: it.type === 'note' ? 'note' : 'photo', text: [...String(it.text ?? '')].slice(0, 400).join('') };
       for (const k of ['x', 'y', 'w', 'ih', 'rot', 'pin', 'paper', 'fs', 'z']) d[k] = numeric(it[k]) ? +it[k] : 0;
@@ -146,18 +146,17 @@ async function handle(req) {
     }
     case 'delitem': {
       const b = await board(inp.b), id = ident(inp.id);
-      const del = await sql`DELETE FROM items WHERE b=${b.id} AND id=${id} AND (owner=${me} OR ${b.owner === me}) RETURNING id`;
-      if (!del.length && (await sql`SELECT 1 FROM items WHERE b=${b.id} AND id=${id}`).length) fail('Bu kart sənin deyil', 403);
+      await sql`DELETE FROM items WHERE b=${b.id} AND id=${id}`;
       return json({ ok: true });
     }
     case 'upload': {
-      await limit(req, 'upload', 200);
+      await limit(req, 'upload', 600);
       const buf = Buffer.from(await req.arrayBuffer());
       if (!buf.length || buf.length > 12_000_000) fail('Şəkil yüklənmədi (ən çoxu 12 MB)');
       return json({ id: await store(buf) });
     }
     case 'import': {
-      await limit(req, 'upload', 200);
+      await limit(req, 'upload', 600);
       for (const u of [inp.url, inp.alt]) {
         if (typeof u !== 'string' || !u) continue;
         const buf = await download(u);
@@ -167,7 +166,7 @@ async function handle(req) {
     }
     case 'search': {
       const s = [...String(q.get('q') || '').trim()].slice(0, 120).join(''), p = Math.max(1, Math.min(10, parseInt(q.get('p')) || 1));
-      if (!s) fail('Söz yaz'); await limit(req, 'search', 80);
+      if (!s) fail('Söz yaz'); await limit(req, 'search', 300);
       if (SERPER_KEY) {
         const r = await api('https://google.serper.dev/images', { method: 'POST', headers: { 'X-API-KEY': SERPER_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ q: s, page: p, num: 30, safe: 'active' }) });
         return json({ source: 'google', items: (r.images || []).map(x => ({ url: x.imageUrl || '', thumb: x.thumbnailUrl || x.imageUrl || '', title: x.title || '', w: x.imageWidth || 0, h: x.imageHeight || 0 })) });
