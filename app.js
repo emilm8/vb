@@ -148,20 +148,32 @@ $('bDown').onclick=()=>{if(!st||!board()||!items.size)return toast('Endirməyə 
 function panel(on){$('panel').hidden=!on;$('bPanel').setAttribute('aria-expanded',on);mem('vbPanel',on?'1':'0');if(on)$('q').focus({preventScroll:true})}
 $('bPanel').onclick=()=>panel($('panel').hidden);$('px').onclick=()=>panel(false);
 const link=()=>$('go').href='https://www.google.com/search?udm=2&q='+encodeURIComponent($('q').value.trim());// yazdıqca axtarış: yazmağı 450 ms dayandıranda nəticələr özü çıxır
-let qt;$('q').oninput=()=>{link();clearTimeout(qt);const v=$('q').value.trim();
+let qt,rt;$('q').oninput=()=>{link();clearTimeout(qt);const v=$('q').value.trim();
  if(!st?.search)return;if(v.length<2){if(!v){run++;$('grid').textContent='';$('live').hidden=true;$('how').hidden=false;lastQ=''}return}
- if(v===lastQ)return;qt=setTimeout(()=>{if($('q').value.trim()===v)find()},450)};
+ if(v===lastQ)return;qt=setTimeout(()=>{if($('q').value.trim()===v)find()},450);clearTimeout(rt);rt=setTimeout(()=>{if($('q').value.trim()===v)remember(v)},2200)};
 let page=1,lastQ='',run=0;
 const seen=new Map;
 async function find(more){clearTimeout(qt);const q=$('q').value.trim();if(!q&&!more)return $('q').focus();if(!more){page=1;lastQ=q;$('grid').textContent=''}const my=++run;$('how').hidden=true;$('live').hidden=false;$('more').hidden=true;$('msg').textContent='Axtarılır…';
  try{const ck=lastQ.toLowerCase()+'|'+page,r=seen.get(ck)||await st.search(lastQ,page);if(my!==run)return;seen.set(ck,r);if(seen.size>60)seen.delete(seen.keys().next().value);$('msg').textContent=r.items.length||more?(r.source=='google'?'Google Şəkillər nəticələri. Kliklə və ya lövhəyə sürüşdür.':'Openverse nəticələri (Google açarı hələ qoyulmayıb). Kliklə və ya lövhəyə sürüşdür.'):'Heç nə tapılmadı, başqa söz yoxla.';
   let n=0;for(const x of r.items){if(!/^https:\/\//.test(x.thumb))continue;const b=el('button'),i=el('img');b.type='button';b.style.animationDelay=Math.min(n++,20)*35+'ms';b.title=x.title||'';i.alt=x.title||'';i.loading='lazy';i.referrerPolicy='no-referrer';i.src=x.thumb;if(x.w&&x.h)i.style.aspectRatio=`${+x.w}/${+x.h}`;i.onerror=()=>b.remove();b.append(i);b.draggable=true;
-   const h={url:x.url,alt:x.thumb,ar:x.w&&x.h?x.h/x.w:0};b.ondragstart=v=>{hit=h;v.dataTransfer.setData('text/plain','vb')};b.ondragend=()=>hit=null;b.onclick=async()=>{b.classList.add('busy');await addUrl(h.url,slotSel(),{},h);b.classList.remove('busy')};$('grid').append(b)}
+   const h={url:x.url,alt:x.thumb,ar:x.w&&x.h?x.h/x.w:0};b.ondragstart=v=>{hit=h;remember(lastQ);v.dataTransfer.setData('text/plain','vb')};b.ondragend=()=>hit=null;b.onclick=async()=>{remember(lastQ);b.classList.add('busy');await addUrl(h.url,slotSel(),{},h);b.classList.remove('busy')};$('grid').append(b)}
   $('more').hidden=!r.items.length}catch(e){if(my===run)$('msg').textContent=e.message}}
-$('f').onsubmit=v=>{v.preventDefault();if(st?.search)find();else if($('q').value.trim()){link();$('go').click()}};
-$('go').onclick=v=>{if(st?.search){v.preventDefault();find()}else if(!$('q').value.trim()){v.preventDefault();$('q').focus()}};
+$('f').onsubmit=v=>{v.preventDefault();remember($('q').value);if(st?.search)find();else if($('q').value.trim()){link();$('go').click()}};
+$('go').onclick=v=>{remember($('q').value);if(st?.search){v.preventDefault();find()}else if(!$('q').value.trim()){v.preventDefault();$('q').focus()}};
 $('more').onclick=()=>{page++;find(true)};
-for(const t of['yeni ev','Finlandiya','idman zalı','qara motosiklet','səyahət']){const b=el('button');b.type='button';b.textContent=t;b.onclick=()=>{$('q').value=t;link();if(st?.search)find();else $('q').focus()};$('chips').append(b)}
+// son axtarılanlar: brauzerdə saxlanır, hər birinin yanında silmək üçün ×
+let recent=[];try{recent=JSON.parse(mem('vbRecent')||'[]').filter(t=>typeof t=='string').slice(0,8)}catch{}
+const saveRecent=()=>mem('vbRecent',JSON.stringify(recent));
+function remember(t){t=(t||'').trim().slice(0,60);if(t.length<2)return;const k=t.toLowerCase();recent=[t,...recent.filter(r=>r.toLowerCase()!==k)].slice(0,8);saveRecent();chips()}
+function chips(){const c=$('chips');c.textContent='';
+ const pick=t=>{$('q').value=t;link();remember(t);if(st?.search)find();else $('q').focus()};
+ if(recent.length){const h=el('div','chipsHead');h.append('Son axtarılanlar');if(recent.length>1){const a=el('button','clr');a.type='button';a.textContent='Hamısını sil';a.onclick=()=>{recent=[];saveRecent();chips()};h.append(a)}c.append(h)}
+ for(const t of recent){const w=el('span','chip rec'),b=el('button'),x=el('button','cx');b.type=x.type='button';b.textContent=t;b.title=t;b.onclick=()=>pick(t);
+  x.title='Sil';x.setAttribute('aria-label',`«${t}» axtarışını sil`);x.innerHTML='<svg class="i"><path d="m6 6 8 8M14 6l-8 8"/></svg>';x.onclick=()=>{recent=recent.filter(r=>r!==t);saveRecent();chips()};w.append(b,x);c.append(w)}
+ const ideas=['yeni ev','Finlandiya','idman zalı','qara motosiklet','səyahət'].filter(t=>!recent.some(r=>r.toLowerCase()==t.toLowerCase()));
+ if(recent.length&&ideas.length){const h=el('div','chipsHead');h.append('Təkliflər');c.append(h)}
+ for(const t of ideas){const b=el('button','chip');b.type='button';b.textContent=t;b.onclick=()=>pick(t);c.append(b)}}
+chips();
 
 // lövhələr
 function tabs(){const n=$('tabs');n.textContent='';for(const b of boards){const t=el('button');t.textContent=b.name||'Adsız lövhə';t.setAttribute('aria-pressed',b.id===cur);t.onclick=()=>b.id===cur?editBoard(b):go(b.id);t.title=b.id===cur&&st.canBoard(b)?'Adını dəyiş və ya sil':t.textContent;n.append(t)}}

@@ -109,7 +109,10 @@ aside form .btn{border-radius:23px;min-height:46px}
 #grid button.busy{opacity:.4;animation:busy .9s ease-in-out infinite alternate}
 #res ol{margin:0 0 16px;padding-left:22px}#res li{margin-bottom:8px}
 #drop{width:100%;min-height:150px;border:2px dashed var(--mute);background:var(--soft);white-space:normal;flex-direction:column;padding:16px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.chips button{border-radius:22px;background:var(--soft)}.chips button:hover{border-color:var(--red);color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center}.chips button.chip{border-radius:22px;background:var(--soft)}.chips button.chip:hover{border-color:var(--red);color:var(--red)}
+.chipsHead{flex:1 0 100%;display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:13px;margin-top:2px}.chipsHead .clr{min-height:30px;padding:0 8px;border:0;background:none;color:var(--mute);font-size:13px}.chipsHead .clr:hover{color:var(--red);background:none}
+.chip.rec{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:22px;background:var(--soft);max-width:100%;animation:fadeUp .3s both}.chip.rec>button{border:0;background:none;min-height:40px}.chip.rec>button:first-child{padding:0 4px 0 14px;overflow:hidden;text-overflow:ellipsis;max-width:220px}.chip.rec>button:first-child:hover{color:var(--red)}
+.chip.rec .cx{width:32px;min-height:32px;height:32px;padding:0;margin-right:4px;border-radius:50%;color:var(--mute)}.chip.rec .cx .i{width:16px;height:16px}.chip.rec .cx:hover{background:color-mix(in srgb,var(--red) 15%,#0000);color:var(--red)}
 @media(max-width:1000px){aside{position:fixed;right:0;top:0;bottom:0;width:min(372px,100vw);box-shadow:-10px 0 30px #0005;z-index:6;padding-bottom:env(safe-area-inset-bottom)}}
 @media(max-width:640px){aside{width:100vw;border-left:0}#grid{column-gap:6px}}
 #px{align-self:center;padding:0;width:44px;border:0;flex:none}
