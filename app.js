@@ -67,7 +67,7 @@ function select(id){if(sel){const o=els.get(sel);o?.classList.remove('sel');o?.q
  if(e&&canEdit(items.get(id))){e.classList.add('sel');for(const[c,t,d]of[['rs','Ölçünü dəyiş','M6 14 14 6M9 6h5v5M6 9v5h5'],['rt','Fırlat','M15 10a5 5 0 1 1-2-4M13 2v4H9']]){const b=el('button','h '+c);b.title=t;b.innerHTML=`<svg class="i"><path d="${d}"/></svg>`;e.append(b)}}else sel='';bar()}
 function bar(){const it=items.get(sel),b=$('bar');b.hidden=!it;if(!it)return;b.textContent='';
  const B=(t,fn,svg)=>{const x=el('button',svg?'x':'');x.title=t;if(svg)x.innerHTML=`<svg class="i"><path d="${svg}"/></svg>`;else x.textContent=t;x.onclick=fn;b.append(x)};
- if(it.type!='note'){B('Şəkli dəyiş',()=>pickFor(it.id));if(okId(it.img))B('Şəkli endir',v=>down(v.currentTarget,async()=>(await fetch(st.url(it.img))).blob(),it.text||'sekil'),'M10 3v10M6 9l4 4 4-4M4 17h12')}
+ if(it.type!='note'){B('Şəkli dəyiş',()=>pickFor(it.id));if(okId(it.img))B('Şəkli endir',v=>down(v.currentTarget,()=>stampImage(st.url(it.img)),it.text||'sekil'),'M10 3v10M6 9l4 4 4-4M4 17h12')}
  const note=it.type=='note';(note?PAPER:PINS).forEach((c,i)=>{const s=el('button','sw');s.style.background=c;s.title=(note?'Kağız rəngi ':'Sancaq rəngi ')+(i+1);s.setAttribute('aria-pressed',(note?it.paper:it.pin)==i);s.onclick=()=>change(it.id,note?{paper:i}:{pin:i});b.append(s)});
  B('Yazını kiçilt',()=>change(it.id,{fs:num(it.fs-2,20,12,60)}),'M4 10h12');B('Yazını böyüt',()=>change(it.id,{fs:num(it.fs+2,20,12,60)}),'M10 4v12M4 10h12');
  B('Önə gətir',()=>change(it.id,{z:topZ()}),'M10 16V4M5 9l5-5 5 5');B('Sil (Delete)',()=>apply(it.id,null),'M4 6h12M8 6V3h4v3M6 6l1 11h6l1-11')}
@@ -125,6 +125,17 @@ $('bUndo').onclick=doUndo;
 
 // endirmə: lövhə kətanda çəkilir və JPG kimi saxlanır
 const sleeve=(x,t,w)=>t.split('\n').flatMap(l=>{const o=[];let c='';for(let d of l.split(' ')){if(c&&x.measureText(c+' '+d).width>w){o.push(c);c=d}else c=c?c+' '+d:d;while(x.measureText(c).width>w&&c.length>1){let n=c.length-1;while(n>1&&x.measureText(c.slice(0,n)).width>w)n--;o.push(c.slice(0,n));c=c.slice(n)}}o.push(c);return o});
+// Caffecino nişanı: endirilən hər şəklin sağ aşağı küncünə
+const CUP=new Path2D('M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.6M3 21.5h14M8 2.5c-1 1.2 1 2.3 0 3.6M12 2.5c-1 1.2 1 2.3 0 3.6');
+async function stamp(x,cw,ch){try{await document.fonts.load('400 40px Pacifico')}catch{}
+ const s=Math.max(.55,Math.min(cw,ch)/900),fs=34*s,pad=14*s,ic=fs*1.05;x.save();x.font=`400 ${fs}px Pacifico,cursive`;
+ const tw=x.measureText('Caffecino').width,bw=pad*2+ic+8*s+tw,bh=fs*1.75,m=Math.max(18,Math.min(cw,ch)*.025),bx=cw-m-bw,by=ch-m-bh;
+ x.shadowColor='#0006';x.shadowBlur=12*s;x.shadowOffsetY=3*s;x.fillStyle='#24140bd9';x.beginPath();x.roundRect(bx,by,bw,bh,bh/2);x.fill();x.shadowColor='#0000';
+ x.strokeStyle='#e7c79c66';x.lineWidth=1.2*s;x.stroke();
+ x.save();x.translate(bx+pad,by+(bh-ic)/2);x.scale(ic/24,ic/24);x.strokeStyle='#f3dcb8';x.lineWidth=1.9;x.lineCap=x.lineJoin='round';x.stroke(CUP);x.restore();
+ x.fillStyle='#f6e6cc';x.textBaseline='middle';x.textAlign='left';x.fillText('Caffecino',bx+pad+ic+8*s,by+bh/2+fs*.06);x.restore()}
+async function stampImage(url){const i=await load(url),c=el('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);await stamp(x,c.width,c.height);
+ return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('Şəkil hazırlanmadı')),'image/jpeg',.92))}
 async function render(){await document.fonts?.ready;const k=2,c=el('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.scale(k,k);
  const cork=await load($('cork').style.background.match(/url\("?(.+?)"?\)/)[1]);x.fillStyle=x.createPattern(cork,'repeat');x.fillRect(0,0,W,H);{const v=x.createRadialGradient(W/2,H*.42,Math.min(W,H)*.35,W/2,H*.42,Math.max(W,H)*.62);v.addColorStop(0,'#0000');v.addColorStop(1,'#2e18044d');x.fillStyle=v;x.fillRect(0,0,W,H);const l=x.createLinearGradient(0,0,W*.35,H*.35);l.addColorStop(0,'#fff3');l.addColorStop(1,'#fff0');x.fillStyle=l;x.fillRect(0,0,W,H)}
  const sh=(c,b,X,Y)=>{x.shadowColor=c;x.shadowBlur=b*k;x.shadowOffsetX=X*k;x.shadowOffsetY=Y*k},B=24;
@@ -136,6 +147,7 @@ async function render(){await document.fonts?.ready;const k=2,c=el('canvas');c.w
   const p=PINS[it.pin]||PINS[0];sh('#0007',6,4,7);x.fillStyle=p;x.beginPath();x.arc(0,2,15,0,7);x.fill();sh('#0000',0,0,0);let g=x.createRadialGradient(0,1,6,0,2,15);g.addColorStop(0,'#fff4');g.addColorStop(.35,'#0004');g.addColorStop(.5,'#0000');g.addColorStop(1,'#0006');x.fillStyle=g;x.fill();g=x.createRadialGradient(-4,-3,0,-4,-3,7);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fill();x.restore()}
  const side=(p,h,a,b)=>{x.beginPath();p.forEach(q=>x.lineTo(...q));x.closePath();const g=h?x.createLinearGradient(a,0,b,0):x.createLinearGradient(0,a,0,b);g.addColorStop(0,'#e4ad6d');g.addColorStop(.45,'#b9783d');g.addColorStop(.8,'#8a5224');g.addColorStop(1,'#6b3c17');x.fillStyle=g;x.fill();x.strokeStyle='#6b431a55';x.lineWidth=1;x.stroke()};
  sh('#2e180499',14,0,0);side([[0,0],[W,0],[W-B,B],[B,B]],0,0,B);side([[0,H],[W,H],[W-B,H-B],[B,H-B]],0,H-B,H);side([[0,0],[B,B],[B,H-B],[0,H]],1,0,B);side([[W,0],[W-B,B],[W-B,H-B],[W,H]],1,W-B,W);sh('#0000',0,0,0);x.strokeStyle='#e8c98a66';x.lineWidth=2;x.strokeRect(B+3,B+3,W-2*B-6,H-2*B-6);
+ await stamp(x,W,H);
  return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('Şəkil hazırlanmadı')),'image/jpeg',.92))}
 async function saveFile(blob,name){const filename=(name.replace(/[^\p{L}\d _-]+/gu,'').trim()||'vision-board')+'.jpg';
  if(st.kind=='claude'){const d=await claude.use('downloads');if(!d)throw Error('Burada endirmək olmur. Hesabına daxil olub yenidən yoxla.');return d.save({filename,data:blob})}
@@ -163,6 +175,8 @@ $('go').onclick=v=>{remember($('q').value);if(st?.search){v.preventDefault();fin
 $('more').onclick=()=>{page++;find(true)};
 // son axtarılanlar: brauzerdə saxlanır, hər birinin yanında silmək üçün ×
 let recent=[];try{recent=JSON.parse(mem('vbRecent')||'[]').filter(t=>typeof t=='string').slice(0,8)}catch{}
+// hazır təkliflər bir dəfə siyahıya qoyulur; sonra onlar da × ilə silinir
+if(!mem('vbSeeded')&&!recent.length)recent=['yeni ev','Finlandiya','idman zalı','qara motosiklet','səyahət'];mem('vbSeeded','1');
 const saveRecent=()=>mem('vbRecent',JSON.stringify(recent));
 function remember(t){t=(t||'').trim().slice(0,60);if(t.length<2)return;const k=t.toLowerCase();if(recent[0]?.toLowerCase()===k)return;recent=[t,...recent.filter(r=>r.toLowerCase()!==k)].slice(0,8);saveRecent();chips();st?.addRecent?.(t).catch(()=>{})}
 // × və «Hamısını sil»: həm brauzerdən, həm bazadan silinir
@@ -172,12 +186,9 @@ async function forget(t){const old=recent;recent=t==null?[]:recent.filter(r=>r!=
 async function loadRecent(){if(!st?.recent)return;try{const srv=await st.recent();if(srv.length){recent=srv.slice(0,8);saveRecent();chips()}else for(const t of[...recent].reverse())await st.addRecent(t)}catch{}}
 function chips(){const c=$('chips');c.textContent='';
  const pick=t=>{$('q').value=t;link();remember(t);if(st?.search)find();else $('q').focus()};
- if(recent.length){const h=el('div','chipsHead');h.append('Son axtarılanlar');if(recent.length>1){const a=el('button','clr');a.type='button';a.textContent='Hamısını sil';a.onclick=()=>forget(null);h.append(a)}c.append(h)}
+ if(recent.length){const h=el('div','chipsHead');h.append('Axtarışlar');if(recent.length>1){const a=el('button','clr');a.type='button';a.textContent='Hamısını sil';a.onclick=()=>forget(null);h.append(a)}c.append(h)}
  for(const t of recent){const w=el('span','chip rec'),b=el('button'),x=el('button','cx');b.type=x.type='button';b.textContent=t;b.title=t;b.onclick=()=>pick(t);
-  x.title='Sil';x.setAttribute('aria-label',`«${t}» axtarışını sil`);x.innerHTML='<svg class="i"><path d="m6 6 8 8M14 6l-8 8"/></svg>';x.onclick=()=>forget(t);w.append(b,x);c.append(w)}
- const ideas=['yeni ev','Finlandiya','idman zalı','qara motosiklet','səyahət'].filter(t=>!recent.some(r=>r.toLowerCase()==t.toLowerCase()));
- if(recent.length&&ideas.length){const h=el('div','chipsHead');h.append('Təkliflər');c.append(h)}
- for(const t of ideas){const b=el('button','chip');b.type='button';b.textContent=t;b.onclick=()=>pick(t);c.append(b)}}
+  x.title='Sil';x.setAttribute('aria-label',`«${t}» axtarışını sil`);x.innerHTML='<svg class="i"><path d="m6 6 8 8M14 6l-8 8"/></svg>';x.onclick=()=>forget(t);w.append(b,x);c.append(w)}}
 chips();
 
 // lövhələr

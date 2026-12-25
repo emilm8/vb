@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="az"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Vision board</title>
+<title>Caffecino · Vision board</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='24' rx='3' fill='%238a5224'/%3E%3Crect x='5' y='7' width='22' height='18' fill='%23d9aa72'/%3E%3Crect x='8' y='10' width='9' height='10' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='10' r='2.2' fill='%23c81e2b'/%3E%3Crect x='19' y='13' width='6' height='7' fill='%23f6e27a'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#17211f">
 <meta name="claude:search" content="A shared vision board on a cork board with a wooden frame. People pin polaroid photos, coloured sticky notes and captions, drag, rotate and resize them, and keep several boards. A side panel helps find pictures with Google Images; photos upload from a computer or phone, and the finished board downloads as a picture. In Azerbaijani; also called a mood board, dream board, pinboard or arzu lövhəsi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans:wght@500;600&family=Rubik:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Playpen+Sans:wght@500;600&family=Rubik:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--wall:light-dark(#d6cbbb,#1a2124);--wall2:light-dark(#f1ebe1,#2b343a);--spot:light-dark(#fffaf0e6,#ffffff12);--ui:light-dark(#fff,#17211f);--ink:light-dark(#1d2a2c,#eef3f2);--mute:light-dark(#566668,#a5b5b5);--line:light-dark(#d5dedf,#33443f);--soft:light-dark(#eef3f3,#22302e);--red:light-dark(#c81e2b,#e4434e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -24,7 +24,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </style></head><body>
 <style>
 header{grid-column:1/-1;background:var(--ui);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px 16px;z-index:3}
-h1{font:600 22px/1.2 "Playpen Sans",cursive;margin:0 6px 0 0;white-space:nowrap;background:linear-gradient(90deg,#c81e2b,#e0862c 60%,#c81e2b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+h1{margin:0 6px 0 0;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.cup{width:30px;height:30px;flex:none;fill:none;stroke:light-dark(#6f4428,#e7c79c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.cup path{stroke-dasharray:80;animation:steam 3s ease-in-out infinite alternate}
+.bn{font:400 25px/1.25 Pacifico,cursive;background:linear-gradient(90deg,light-dark(#6f4428,#e7c79c),light-dark(#b8753a,#fff1dc) 55%,light-dark(#6f4428,#e7c79c));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite;padding:0 2px}
+.bs{font:600 13px/1 "Playpen Sans",cursive;color:var(--mute);border-left:1px solid var(--line);padding-left:9px;align-self:center}
+@keyframes steam{from{stroke-dashoffset:4}to{stroke-dashoffset:0}}
 #tabs{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}
 #tabs button{flex:none;border-color:transparent;background:none;color:var(--mute)}
 #tabs button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:500;box-shadow:inset 0 -3px 0 var(--red)}
@@ -33,7 +37,7 @@ h1{font:600 22px/1.2 "Playpen Sans",cursive;margin:0 6px 0 0;white-space:nowrap;
 @media(max-width:640px){header{flex-wrap:wrap;padding:8px 12px;gap:6px 8px}h1{flex:1;font-size:20px}.tools{flex:1 0 100%;justify-content:space-between;order:2;gap:4px}.tools button{width:auto;flex:1;max-width:56px}#tabs{order:3;flex:1 0 100%;padding:0}#tabs button{min-height:38px}}
 </style>
 <header>
- <h1>Vision board</h1>
+ <h1 class="brand"><svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.6M3 21.5h14M8 2.5c-1 1.2 1 2.3 0 3.6M12 2.5c-1 1.2 1 2.3 0 3.6"/></svg><span class="bn">Caffecino</span><span class="bs">Vision board</span></h1>
  <nav id="tabs" aria-label="Lövhələr"></nav>
  <div class="tools">
   <button id="bNew" title="Yeni lövhə"><svg class="i"><path d="M10 4v12M4 10h12"/></svg><span>Yeni lövhə</span></button>
