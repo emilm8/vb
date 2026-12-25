@@ -164,12 +164,17 @@ $('more').onclick=()=>{page++;find(true)};
 // son axtarılanlar: brauzerdə saxlanır, hər birinin yanında silmək üçün ×
 let recent=[];try{recent=JSON.parse(mem('vbRecent')||'[]').filter(t=>typeof t=='string').slice(0,8)}catch{}
 const saveRecent=()=>mem('vbRecent',JSON.stringify(recent));
-function remember(t){t=(t||'').trim().slice(0,60);if(t.length<2)return;const k=t.toLowerCase();recent=[t,...recent.filter(r=>r.toLowerCase()!==k)].slice(0,8);saveRecent();chips()}
+function remember(t){t=(t||'').trim().slice(0,60);if(t.length<2)return;const k=t.toLowerCase();if(recent[0]?.toLowerCase()===k)return;recent=[t,...recent.filter(r=>r.toLowerCase()!==k)].slice(0,8);saveRecent();chips();st?.addRecent?.(t).catch(()=>{})}
+// × və «Hamısını sil»: həm brauzerdən, həm bazadan silinir
+async function forget(t){const old=recent;recent=t==null?[]:recent.filter(r=>r!==t);saveRecent();chips();if(!st?.delRecent)return;
+ try{await st.delRecent(t??'',t==null)}catch(e){recent=old;saveRecent();chips();toast('Bazadan silinmədi: '+(e.message||'bağlantını yoxla'))}}
+// açılışda bazadakı siyahı əsas götürülür; baza boşdursa brauzerdəkilər bazaya köçür
+async function loadRecent(){if(!st?.recent)return;try{const srv=await st.recent();if(srv.length){recent=srv.slice(0,8);saveRecent();chips()}else for(const t of[...recent].reverse())await st.addRecent(t)}catch{}}
 function chips(){const c=$('chips');c.textContent='';
  const pick=t=>{$('q').value=t;link();remember(t);if(st?.search)find();else $('q').focus()};
- if(recent.length){const h=el('div','chipsHead');h.append('Son axtarılanlar');if(recent.length>1){const a=el('button','clr');a.type='button';a.textContent='Hamısını sil';a.onclick=()=>{recent=[];saveRecent();chips()};h.append(a)}c.append(h)}
+ if(recent.length){const h=el('div','chipsHead');h.append('Son axtarılanlar');if(recent.length>1){const a=el('button','clr');a.type='button';a.textContent='Hamısını sil';a.onclick=()=>forget(null);h.append(a)}c.append(h)}
  for(const t of recent){const w=el('span','chip rec'),b=el('button'),x=el('button','cx');b.type=x.type='button';b.textContent=t;b.title=t;b.onclick=()=>pick(t);
-  x.title='Sil';x.setAttribute('aria-label',`«${t}» axtarışını sil`);x.innerHTML='<svg class="i"><path d="m6 6 8 8M14 6l-8 8"/></svg>';x.onclick=()=>{recent=recent.filter(r=>r!==t);saveRecent();chips()};w.append(b,x);c.append(w)}
+  x.title='Sil';x.setAttribute('aria-label',`«${t}» axtarışını sil`);x.innerHTML='<svg class="i"><path d="m6 6 8 8M14 6l-8 8"/></svg>';x.onclick=()=>forget(t);w.append(b,x);c.append(w)}
  const ideas=['yeni ev','Finlandiya','idman zalı','qara motosiklet','səyahət'].filter(t=>!recent.some(r=>r.toLowerCase()==t.toLowerCase()));
  if(recent.length&&ideas.length){const h=el('div','chipsHead');h.append('Təkliflər');c.append(h)}
  for(const t of ideas){const b=el('button','chip');b.type='button';b.textContent=t;b.onclick=()=>pick(t);c.append(b)}}
@@ -193,7 +198,7 @@ async function start(d={}){if(d.q){$('q').value=d.q;link()}
  if(innerWidth>1000&&mem('vbPanel')!=='0'){$('panel').hidden=false;$('bPanel').setAttribute('aria-expanded',true)}
  const slow=setTimeout(()=>{if(!st||!boards.length)$('emptyBox').textContent='Bağlantı gözlənilir. Hesabına daxil olduğunu yoxla.'},10000);
  st=await openStore();if(!st){clearTimeout(slow);$('emptyBox').textContent='Yaddaşa qoşulmaq olmadı. Daxil olub səhifəni yenilə.';return}
- $('openL').hidden=true;if(st.search)$('steps').hidden=true;
+ loadRecent();$('openL').hidden=true;if(st.search)$('steps').hidden=true;
  st.boards((l,sure)=>{clearTimeout(slow);if(!l.length&&!sure)return;boards=l.sort((a,b)=>(a.at||0)-(b.at||0));tabs();if(!board()){const m=d.b||mem('vbCur');go((boards.find(b=>b.id===m)||boards[0])?.id||'');if(!boards.length){cur='';empty()}}},e=>{$('emptyBox').textContent='Lövhələr açılmadı. '+(e.message||'')})}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({b:cur,q:$('q').value}));hot?.ready?hot.ready(start):start(hot?.data??{});
 }

@@ -36,4 +36,5 @@ function phpStore(info={}){const slow=info.store=='blob';
   upload:async blob=>(await call('upload',blob)).id,
   importUrl:async(url,alt)=>(await call('import',{url,alt})).id,
   search:(q,p)=>call('search',null,`&q=${encodeURIComponent(q)}&p=${p}`),
+  recent:()=>call('recent'),addRecent:q=>call('addrecent',{q}),delRecent:(q,all)=>call('delrecent',{q,all:!!all}),
   url:id=>'uploads/'+okId(id)}}

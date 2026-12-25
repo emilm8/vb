@@ -22,6 +22,7 @@ const init = () => sql ? ready ??= (async () => {
   await sql`CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY,name TEXT,open INT,owner TEXT,at BIGINT)`;
   await sql`CREATE TABLE IF NOT EXISTS items(id TEXT,b TEXT,owner TEXT,data TEXT,PRIMARY KEY(b,id))`;
   await sql`CREATE TABLE IF NOT EXISTS hits(who TEXT,kind TEXT,at BIGINT)`;
+  await sql`CREATE TABLE IF NOT EXISTS recent(who TEXT,q TEXT,at BIGINT,PRIMARY KEY(who,q))`;
 })().catch(e => { ready = null; throw e; }) : fail('Baza qoşulmayıb: Vercel-də Neon (Postgres) bazasını bu layihəyə qoş', 503);
 
 const ident = s => typeof s === 'string' && /^\w{1,60}$/.test(s) ? s : fail('Yanlış id');
@@ -105,7 +106,7 @@ async function api(url, init) {
   return r.json().catch(() => ({}));
 }
 
-const writes = ['board', 'rename', 'delboard', 'item', 'delitem', 'upload', 'import'];
+const writes = ['board', 'rename', 'delboard', 'item', 'delitem', 'upload', 'import', 'addrecent', 'delrecent'];
 async function handle(req) {
   const q = new URL(req.url).searchParams, a = q.get('a') || '';
   if (a === 'img') return image(q.get('id'));
@@ -164,6 +165,21 @@ async function handle(req) {
       }
       fail('Sayt bu şəkli verməyə icazə vermir, başqasını seç', 422);
     }
+    // son axtarılanlar: hər brauzerin öz açarı ilə bazada saxlanır
+    case 'recent':
+      if (!me) return json([]);
+      return json((await sql`SELECT q FROM recent WHERE who=${me} ORDER BY at DESC LIMIT 8`).map(r => r.q));
+    case 'addrecent': {
+      const t = [...String(inp.q ?? '').trim()].slice(0, 60).join('');
+      if (!me || [...t].length < 2) return json({ ok: true });
+      await sql`DELETE FROM recent WHERE who=${me} AND lower(q)=lower(${t})`;
+      await sql`INSERT INTO recent VALUES(${me},${t},${Date.now()})`;
+      await sql`DELETE FROM recent WHERE who=${me} AND q NOT IN (SELECT q FROM recent WHERE who=${me} ORDER BY at DESC LIMIT 8)`;
+      return json({ ok: true });
+    }
+    case 'delrecent':
+      if (me) { if (inp.all) await sql`DELETE FROM recent WHERE who=${me}`; else await sql`DELETE FROM recent WHERE who=${me} AND lower(q)=lower(${String(inp.q ?? '')})`; }
+      return json({ ok: true });
     case 'search': {
       const s = [...String(q.get('q') || '').trim()].slice(0, 120).join(''), p = Math.max(1, Math.min(10, parseInt(q.get('p')) || 1));
       if (!s) fail('Söz yaz'); await limit(req, 'search', 300);

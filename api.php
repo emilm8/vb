@@ -15,13 +15,14 @@ $db = new PDO("sqlite:$dir/board.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO:
 $db->exec('PRAGMA busy_timeout=4000; PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY,name TEXT,open INT,owner TEXT,at INT);
 CREATE TABLE IF NOT EXISTS items(id TEXT,b TEXT,owner TEXT,data TEXT,PRIMARY KEY(b,id));
-CREATE TABLE IF NOT EXISTS hits(who TEXT,kind TEXT,at INT);');
+CREATE TABLE IF NOT EXISTS hits(who TEXT,kind TEXT,at INT);
+CREATE TABLE IF NOT EXISTS recent(who TEXT,q TEXT,at INT,PRIMARY KEY(who,q));');
 
 $key = $_SERVER['HTTP_X_KEY'] ?? '';
 $me = strlen($key) >= 16 ? hash('sha256', $key) : '';
 $a = $_GET['a'] ?? '';
 $in = $_SERVER['REQUEST_METHOD'] === 'POST' ? (json_decode((string)file_get_contents('php://input'), true) ?: []) : [];
-$writes = ['board', 'rename', 'delboard', 'item', 'delitem', 'upload', 'import'];
+$writes = ['board', 'rename', 'delboard', 'item', 'delitem', 'upload', 'import', 'addrecent', 'delrecent'];
 // Bütün lövhələr hamı üçün açıqdır: hər kəs əlavə edir, dəyişir və silir.
 if (in_array($a, $writes, true) && $_SERVER['REQUEST_METHOD'] !== 'POST') fail('POST lazımdır', 405);
 
@@ -113,6 +114,19 @@ switch ($a) {
     limit('upload', 600);
     foreach ([$in['url'] ?? '', $in['alt'] ?? ''] as $u) if (is_string($u) && $u !== '' && ($bin = download($u)) && @getimagesizefromstring($bin)) out(['id' => store($bin)]);
     fail('Sayt bu şəkli verməyə icazə vermir, başqasını seç', 422);
+  // son axtarılanlar: hər brauzerin öz açarı ilə bazada saxlanır
+  case 'recent':
+    out($me ? q('SELECT q FROM recent WHERE who=? ORDER BY at DESC LIMIT 8', [$me])->fetchAll(PDO::FETCH_COLUMN) : []);
+  case 'addrecent':
+    $t = mb_substr(trim((string)($in['q'] ?? '')), 0, 60);
+    if ($me && mb_strlen($t) >= 2) {
+      q('DELETE FROM recent WHERE who=? AND q=?', [$me, $t]); q('INSERT INTO recent VALUES(?,?,?)', [$me, $t, (int)(microtime(true) * 1000)]);
+      q('DELETE FROM recent WHERE who=? AND q NOT IN (SELECT q FROM recent WHERE who=? ORDER BY at DESC LIMIT 8)', [$me, $me]);
+    }
+    out(['ok' => true]);
+  case 'delrecent':
+    if ($me) { if (!empty($in['all'])) q('DELETE FROM recent WHERE who=?', [$me]); else q('DELETE FROM recent WHERE who=? AND q=?', [$me, (string)($in['q'] ?? '')]); }
+    out(['ok' => true]);
   case 'search':
     $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 120); $p = max(1, min(10, (int)($_GET['p'] ?? 1)));
     if ($q === '') fail('Söz yaz'); limit('search', 300);
