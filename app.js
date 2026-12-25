@@ -125,15 +125,33 @@ $('bUndo').onclick=doUndo;
 
 // endirmə: lövhə kətanda çəkilir və JPG kimi saxlanır
 const sleeve=(x,t,w)=>t.split('\n').flatMap(l=>{const o=[];let c='';for(let d of l.split(' ')){if(c&&x.measureText(c+' '+d).width>w){o.push(c);c=d}else c=c?c+' '+d:d;while(x.measureText(c).width>w&&c.length>1){let n=c.length-1;while(n>1&&x.measureText(c.slice(0,n)).width>w)n--;o.push(c.slice(0,n));c=c.slice(n)}}o.push(c);return o});
-// Caffecino nişanı: endirilən hər şəklin sağ aşağı küncünə
+// Milad bəzəkləri: lövhənin üstündə işıq girləndi, küncələrdə şam yarpağı, ortada qızılı bant
+const XMAS=(()=>{const top=13,n=6,span=(W-60)/n,cols=['#e23b3b','#f4c542','#3fae5a','#5aa9ff','#f4c542'];let p='',b='',k=0;
+ for(let i=0;i<n;i++){const x0=30+i*span,x1=x0+span,cx=(x0+x1)/2,dip=top+72;p+=`M${x0.toFixed(1)} ${top}Q${cx.toFixed(1)} ${dip} ${x1.toFixed(1)} ${top}`;
+  for(let j=1;j<=4;j++){const t=j/5,x=(1-t)**2*x0+2*(1-t)*t*cx+t*t*x1,y=(1-t)**2*top+2*(1-t)*t*dip+t*t*top,c=cols[k++%cols.length];
+   b+=`<g class="bulb" style="--c:${c};animation-delay:${(k*.37%2.6).toFixed(2)}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-3.5" y="0" width="7" height="6" rx="1.5" fill="#8a6a22"/><ellipse cy="13" rx="6.5" ry="9" fill="${c}"/><ellipse cx="-2" cy="10" rx="2" ry="3" fill="#ffffff99"/></g>`}}
+ const holly=(x,y,f)=>`<g transform="translate(${x} ${y}) scale(${f} 1)"><path d="M0 0c14-10 34-8 46 4-8 2-10 8-6 14-12-6-22-4-28 4 0-8-6-12-12-10 4-6 4-10 0-12z" fill="#2f7d3a"/><path d="M0 0c-2 16 6 34 20 42-3-7 2-12 9-12-8-9-8-19-2-26-8 3-14-1-14-8-4 6-8 7-13 4z" fill="#3c9a48"/><circle cx="6" cy="8" r="6" fill="#d42a2a"/><circle cx="16" cy="4" r="5.5" fill="#e33c3c"/><circle cx="12" cy="15" r="5" fill="#c41f1f"/></g>`;
+ const bow=`<g transform="translate(${W/2} 6)"><path d="M-4 12l-13 34 10-4 5 9 5-36zM4 12l13 34-10-4-5 9-5-36z" fill="#c99a2e" stroke="#8a6514" stroke-width="1"/><path d="M0 10c-18-17-42-15-40 2 2 15 26 11 40-2zM0 10c18-17 42-15 40 2-2 15-26 11-40-2z" fill="#d4af37" stroke="#8a6514" stroke-width="1.2"/><circle cy="10" r="6.5" fill="#f6dd8a" stroke="#8a6514" stroke-width="1.2"/></g>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="120" viewBox="0 0 ${W} 120"><path d="${p}" fill="none" stroke="#3b2a12" stroke-width="2.2"/>${b}${holly(8,8,1)}${holly(W-8,8,-1)}${bow}</svg>`})();
+{const g=el('div','xmas');g.innerHTML=XMAS;$('items').before(g)}
+// yavaş qar yağışı (hərəkəti azaltmaq seçilibsə yoxdur)
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const c=el('canvas','snow'),x=c.getContext('2d');document.body.append(c);let fl=[],w=0,h=0;
+ const size=()=>{const d=Math.min(2,devicePixelRatio||1);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);const n=Math.min(80,Math.round(w*h/20000));
+  fl=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,r:.8+Math.random()*2.2,s:.25+Math.random()*.7,d:Math.random()*6.28}))};
+ size();addEventListener('resize',size);
+ const tick=()=>{if(!document.hidden){x.clearRect(0,0,w,h);x.fillStyle='#fff';for(const f of fl){f.y+=f.s;f.d+=.012;f.x+=Math.sin(f.d)*.35;if(f.y>h+6){f.y=-6;f.x=Math.random()*w}x.globalAlpha=.3+f.r/7;x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}}requestAnimationFrame(tick)};tick()}
+// Caffecino nişanı: endirilən hər JPG şəklin sağ aşağı küncünə (qızılı, «Merry Christmas» ilə)
 const CUP=new Path2D('M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.6M3 21.5h14M8 2.5c-1 1.2 1 2.3 0 3.6M12 2.5c-1 1.2 1 2.3 0 3.6');
 async function stamp(x,cw,ch){try{await document.fonts.load('400 40px Pacifico')}catch{}
- const s=Math.max(.55,Math.min(cw,ch)/900),fs=34*s,pad=14*s,ic=fs*1.05;x.save();x.font=`400 ${fs}px Pacifico,cursive`;
- const tw=x.measureText('Caffecino').width,bw=pad*2+ic+8*s+tw,bh=fs*1.75,m=Math.max(18,Math.min(cw,ch)*.025),bx=cw-m-bw,by=ch-m-bh;
+ const s=Math.max(.55,Math.min(cw,ch)/900),fs=34*s,fs2=fs*.42,pad=16*s,ic=fs*1.25;x.save();x.font=`400 ${fs}px Pacifico,cursive`;
+ const tw1=x.measureText('Caffecino').width;x.font=`600 ${fs2}px Rubik,sans-serif`;x.letterSpacing=`${1.5*s}px`;const tw=Math.max(tw1,x.measureText('✦ MERRY CHRISTMAS ✦').width+2*s);x.letterSpacing='0px';x.font=`400 ${fs}px Pacifico,cursive`;const bw=pad*2+ic+10*s+tw,bh=fs*2.25,m=Math.max(18,Math.min(cw,ch)*.025),bx=cw-m-bw,by=ch-m-bh;
  x.shadowColor='#0006';x.shadowBlur=12*s;x.shadowOffsetY=3*s;x.fillStyle='#24140bd9';x.beginPath();x.roundRect(bx,by,bw,bh,bh/2);x.fill();x.shadowColor='#0000';
- x.strokeStyle='#e7c79c66';x.lineWidth=1.2*s;x.stroke();
- x.save();x.translate(bx+pad,by+(bh-ic)/2);x.scale(ic/24,ic/24);x.strokeStyle='#f3dcb8';x.lineWidth=1.9;x.lineCap=x.lineJoin='round';x.stroke(CUP);x.restore();
- x.fillStyle='#f6e6cc';x.textBaseline='middle';x.textAlign='left';x.fillText('Caffecino',bx+pad+ic+8*s,by+bh/2+fs*.06);x.restore()}
+ const gold=x.createLinearGradient(bx,by,bx+bw,by+bh);gold.addColorStop(0,'#a67c1d');gold.addColorStop(.35,'#f6dd8a');gold.addColorStop(.6,'#d4af37');gold.addColorStop(1,'#8a6514');
+ x.strokeStyle=gold;x.lineWidth=2*s;x.stroke();x.beginPath();x.roundRect(bx+4*s,by+4*s,bw-8*s,bh-8*s,bh/2-4*s);x.strokeStyle='#d4af3755';x.lineWidth=1*s;x.stroke();
+ const ix=bx+pad,iy=by+(bh-ic)/2+3*s;x.save();x.translate(ix,iy);x.scale(ic/24,ic/24);x.strokeStyle='#e2bd52';x.lineWidth=1.8;x.lineCap=x.lineJoin='round';x.stroke(CUP);
+ x.translate(-4,-6);x.rotate(-.24);x.fillStyle='#d42a2a';x.fill(new Path2D('M3.5 15.5C5 9 10 4.5 16.5 5.2l3.3 8.3c-1.4-.9-3-1.3-4.6-1.2C10.8 12.6 6.8 14 3.5 15.5z'));x.fillStyle='#fff';x.fill(new Path2D('M2.2 14.6c4.6-2.7 9.8-3.7 14.8-2.5l.5 2.8c-4.8-1-9.9 0-14.2 2.4z'));x.beginPath();x.arc(20.2,14.6,2.5,0,7);x.fill();x.restore();
+ const tx=ix+ic+10*s;x.textBaseline='middle';x.textAlign='left';x.fillStyle=gold;x.font=`400 ${fs}px Pacifico,cursive`;x.fillText('Caffecino',tx,by+bh*.42);
+ x.font=`600 ${fs2}px Rubik,sans-serif`;x.fillStyle='#e2bd52';x.letterSpacing=`${1.5*s}px`;x.fillText('✦ MERRY CHRISTMAS ✦',tx+2*s,by+bh*.76);x.restore()}
 async function stampImage(url){const i=await load(url),c=el('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);await stamp(x,c.width,c.height);
  return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('Şəkil hazırlanmadı')),'image/jpeg',.92))}
 async function render(){await document.fonts?.ready;const k=2,c=el('canvas');c.width=W*k;c.height=H*k;const x=c.getContext('2d');x.scale(k,k);
@@ -147,6 +165,7 @@ async function render(){await document.fonts?.ready;const k=2,c=el('canvas');c.w
   const p=PINS[it.pin]||PINS[0];sh('#0007',6,4,7);x.fillStyle=p;x.beginPath();x.arc(0,2,15,0,7);x.fill();sh('#0000',0,0,0);let g=x.createRadialGradient(0,1,6,0,2,15);g.addColorStop(0,'#fff4');g.addColorStop(.35,'#0004');g.addColorStop(.5,'#0000');g.addColorStop(1,'#0006');x.fillStyle=g;x.fill();g=x.createRadialGradient(-4,-3,0,-4,-3,7);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fill();x.restore()}
  const side=(p,h,a,b)=>{x.beginPath();p.forEach(q=>x.lineTo(...q));x.closePath();const g=h?x.createLinearGradient(a,0,b,0):x.createLinearGradient(0,a,0,b);g.addColorStop(0,'#e4ad6d');g.addColorStop(.45,'#b9783d');g.addColorStop(.8,'#8a5224');g.addColorStop(1,'#6b3c17');x.fillStyle=g;x.fill();x.strokeStyle='#6b431a55';x.lineWidth=1;x.stroke()};
  sh('#2e180499',14,0,0);side([[0,0],[W,0],[W-B,B],[B,B]],0,0,B);side([[0,H],[W,H],[W-B,H-B],[B,H-B]],0,H-B,H);side([[0,0],[B,B],[B,H-B],[0,H]],1,0,B);side([[W,0],[W-B,B],[W-B,H-B],[W,H]],1,W-B,W);sh('#0000',0,0,0);x.strokeStyle='#e8c98a66';x.lineWidth=2;x.strokeRect(B+3,B+3,W-2*B-6,H-2*B-6);
+ try{x.drawImage(await load('data:image/svg+xml,'+encodeURIComponent(XMAS)),0,0,W,120)}catch{}
  await stamp(x,W,H);
  return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('Şəkil hazırlanmadı')),'image/jpeg',.92))}
 async function saveFile(blob,name){const filename=(name.replace(/[^\p{L}\d _-]+/gu,'').trim()||'vision-board')+'.jpg';
