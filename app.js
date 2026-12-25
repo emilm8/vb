@@ -147,10 +147,14 @@ $('bDown').onclick=()=>{if(!st||!board()||!items.size)return toast('Endirməyə 
 // axtarış paneli
 function panel(on){$('panel').hidden=!on;$('bPanel').setAttribute('aria-expanded',on);mem('vbPanel',on?'1':'0');if(on)$('q').focus({preventScroll:true})}
 $('bPanel').onclick=()=>panel($('panel').hidden);$('px').onclick=()=>panel(false);
-const link=()=>$('go').href='https://www.google.com/search?udm=2&q='+encodeURIComponent($('q').value.trim());$('q').oninput=link;
+const link=()=>$('go').href='https://www.google.com/search?udm=2&q='+encodeURIComponent($('q').value.trim());// yazdıqca axtarış: yazmağı 450 ms dayandıranda nəticələr özü çıxır
+let qt;$('q').oninput=()=>{link();clearTimeout(qt);const v=$('q').value.trim();
+ if(!st?.search)return;if(v.length<2){if(!v){run++;$('grid').textContent='';$('live').hidden=true;$('how').hidden=false;lastQ=''}return}
+ if(v===lastQ)return;qt=setTimeout(()=>{if($('q').value.trim()===v)find()},450)};
 let page=1,lastQ='',run=0;
-async function find(more){const q=$('q').value.trim();if(!q&&!more)return $('q').focus();if(!more){page=1;lastQ=q;$('grid').textContent=''}const my=++run;$('how').hidden=true;$('live').hidden=false;$('more').hidden=true;$('msg').textContent='Axtarılır…';
- try{const r=await st.search(lastQ,page);if(my!==run)return;$('msg').textContent=r.items.length||more?(r.source=='google'?'Google Şəkillər nəticələri. Kliklə və ya lövhəyə sürüşdür.':'Openverse nəticələri (Google açarı hələ qoyulmayıb). Kliklə və ya lövhəyə sürüşdür.'):'Heç nə tapılmadı, başqa söz yoxla.';
+const seen=new Map;
+async function find(more){clearTimeout(qt);const q=$('q').value.trim();if(!q&&!more)return $('q').focus();if(!more){page=1;lastQ=q;$('grid').textContent=''}const my=++run;$('how').hidden=true;$('live').hidden=false;$('more').hidden=true;$('msg').textContent='Axtarılır…';
+ try{const ck=lastQ.toLowerCase()+'|'+page,r=seen.get(ck)||await st.search(lastQ,page);if(my!==run)return;seen.set(ck,r);if(seen.size>60)seen.delete(seen.keys().next().value);$('msg').textContent=r.items.length||more?(r.source=='google'?'Google Şəkillər nəticələri. Kliklə və ya lövhəyə sürüşdür.':'Openverse nəticələri (Google açarı hələ qoyulmayıb). Kliklə və ya lövhəyə sürüşdür.'):'Heç nə tapılmadı, başqa söz yoxla.';
   let n=0;for(const x of r.items){if(!/^https:\/\//.test(x.thumb))continue;const b=el('button'),i=el('img');b.type='button';b.style.animationDelay=Math.min(n++,20)*35+'ms';b.title=x.title||'';i.alt=x.title||'';i.loading='lazy';i.referrerPolicy='no-referrer';i.src=x.thumb;if(x.w&&x.h)i.style.aspectRatio=`${+x.w}/${+x.h}`;i.onerror=()=>b.remove();b.append(i);b.draggable=true;
    const h={url:x.url,alt:x.thumb,ar:x.w&&x.h?x.h/x.w:0};b.ondragstart=v=>{hit=h;v.dataTransfer.setData('text/plain','vb')};b.ondragend=()=>hit=null;b.onclick=async()=>{b.classList.add('busy');await addUrl(h.url,slotSel(),{},h);b.classList.remove('busy')};$('grid').append(b)}
   $('more').hidden=!r.items.length}catch(e){if(my===run)$('msg').textContent=e.message}}
