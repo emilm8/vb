@@ -8,7 +8,8 @@ import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 
-const sql = neon(process.env.DATABASE_URL || process.env.POSTGRES_URL || '');
+const DB_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
+const sql = DB_URL ? neon(DB_URL) : null;
 const SERPER_KEY = process.env.SERPER_KEY || '';
 
 class Fail extends Error { constructor(m, code = 400) { super(m); this.code = code; } }
@@ -17,17 +18,19 @@ const json = (d, code = 200, h = {}) => new Response(JSON.stringify(d), { status
 const sha = s => createHash('sha256').update(s).digest('hex');
 
 let ready;
-const init = () => ready ??= (async () => {
+const init = () => sql ? ready ??= (async () => {
   await sql`CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY,name TEXT,open INT,owner TEXT,at BIGINT)`;
   await sql`CREATE TABLE IF NOT EXISTS items(id TEXT,b TEXT,owner TEXT,data TEXT,PRIMARY KEY(b,id))`;
   await sql`CREATE TABLE IF NOT EXISTS hits(who TEXT,kind TEXT,at BIGINT)`;
-})().catch(e => { ready = null; throw e; });
+})().catch(e => { ready = null; throw e; }) : fail('Baza qoşulmayıb: Vercel-də Neon (Postgres) bazasını bu layihəyə qoş', 503);
 
 const ident = s => typeof s === 'string' && /^\w{1,60}$/.test(s) ? s : fail('Yanlış id');
 const name = s => { s = (typeof s === 'string' ? s : '').trim(); return s === '' ? 'Yeni lövhə' : [...s].slice(0, 40).join(''); };
 const numeric = v => (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v));
 async function board(id) { const [b] = await sql`SELECT * FROM boards WHERE id=${ident(id)}`; return b || fail('Lövhə tapılmadı', 404); }
 async function limit(req, kind, max) {
+  if (!sql) return;
+  await init();
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('x-real-ip') || '';
   const who = sha(ip), now = Math.floor(Date.now() / 1000);
   await sql`DELETE FROM hits WHERE at<${now - 3600}`;
@@ -109,7 +112,7 @@ async function handle(req) {
   if (a === 'ping') return json({ ok: true });
   const key = req.headers.get('x-key') || '', me = key.length >= 16 ? sha(key) : '';
   if (writes.includes(a)) { if (req.method !== 'POST') fail('POST lazımdır', 405); if (!me) fail('Açar yoxdur', 401); }
-  await init();
+  if (!['search', 'upload', 'import'].includes(a)) await init();
   const body = req.method === 'POST' && a !== 'upload' ? await req.json().catch(() => ({})) : {};
   const inp = body && typeof body === 'object' ? body : {};
 

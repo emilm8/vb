@@ -13,8 +13,15 @@ for(let i=0;i<5200;i++){const px=Math.random()*n,py=Math.random()*n,r=1.5+Math.r
  for(const dx of[0,-n,n])for(const dy of[0,-n,n]){if(px+dx<-14||px+dx>n+14||py+dy<-14||py+dy>n+14)continue;x.beginPath();pts.forEach(([a,b])=>x.lineTo(px+dx+a,py+dy+b));x.fill()}}
 $('cork').style.background=`url(${c.toDataURL('image/jpeg',.85)})`}
 
-function fit(){const v=$('view'),w=v.clientWidth-32,h=v.clientHeight-32;scale=Math.max(Math.min(w/W,h/H),Math.min(.52,h/H));if(!(scale>.1))scale=.52;$('board').style.transform=`scale(${scale})`;$('size').style.cssText=`width:${W*scale}px;height:${H*scale}px`}
-const ro=new ResizeObserver(fit);ro.observe($('view'));fit();
+// miqyas: 1 = bütün lövhə görünür; düymələrlə və Ctrl/⌘ + təkərlə böyüdülür
+let zk=1;
+const base=()=>{const v=$('view'),m=innerWidth<640?16:32,s=Math.min((v.clientWidth-m)/W,(v.clientHeight-m)/H);return s>.05?s:.52};
+function fit(){const v=$('view'),cx=(v.scrollLeft+v.clientWidth/2)/Math.max(1,v.scrollWidth),cy=(v.scrollTop+v.clientHeight/2)/Math.max(1,v.scrollHeight),b=base();
+ zk=num(zk,1,1,Math.max(1,1.6/b));scale=b*zk;$('board').style.transform=`scale(${scale})`;$('board').style.setProperty('--inv',Math.min(3.2,Math.max(1,.8/scale)));$('size').style.cssText=`width:${W*scale}px;height:${H*scale}px`;
+ v.scrollLeft=cx*v.scrollWidth-v.clientWidth/2;v.scrollTop=cy*v.scrollHeight-v.clientHeight/2;$('zOut').disabled=zk<=1;$('zIn').disabled=zk>=Math.max(1,1.6/b)-1e-3;$('zFit').hidden=zk<=1}
+const zoom=k=>{zk*=k;fit()};$('zIn').onclick=()=>zoom(1.35);$('zOut').onclick=()=>zoom(1/1.35);$('zFit').onclick=()=>{zk=1;fit()};
+$('view').addEventListener('wheel',v=>{if(!v.ctrlKey&&!v.metaKey)return;v.preventDefault();zoom(v.deltaY<0?1.1:1/1.1)},{passive:false});
+const ro=new ResizeObserver(()=>fit());ro.observe($('view'));fit();
 
 // kartlar
 function place(e,it){e.style.left=num(it.x,700,0,W)+'px';e.style.top=num(it.y,300,0,H)+'px';e.style.width=num(it.w,220,90,900)+'px';e.style.setProperty('--r',num(it.rot,0,-180,180)+'deg');e.style.zIndex=num(it.z,1,0,9000)|0;
