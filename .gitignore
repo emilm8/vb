@@ -1,0 +1,9 @@
+config.local.php
+data/*
+!data/.htaccess
+uploads/*
+!uploads/.htaccess
+node_modules
+.vercel
+.env*
+.DS_Store

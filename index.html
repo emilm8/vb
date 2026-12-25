@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="az"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vision board</title>
+<meta name="claude:search" content="A shared vision board on a cork board with a wooden frame. People pin polaroid photos, coloured sticky notes and captions, drag, rotate and resize them, and keep several boards. A side panel helps find pictures with Google Images; photos upload from a computer or phone, and the finished board downloads as a picture. In Azerbaijani; also called a mood board, dream board, pinboard or arzu lövhəsi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans:wght@500;600&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#d6cbbb,#1a2124);--wall2:light-dark(#f1ebe1,#2b343a);--spot:light-dark(#fffaf0e6,#ffffff12);--ui:light-dark(#fff,#17211f);--ink:light-dark(#1d2a2c,#eef3f2);--mute:light-dark(#566668,#a5b5b5);--line:light-dark(#d5dedf,#33443f);--soft:light-dark(#eef3f3,#22302e);--red:light-dark(#c81e2b,#e4434e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);background:var(--wall);font:16px/1.45 Rubik,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--ui);cursor:pointer;transition:background .18s,scale .12s,box-shadow .18s,color .18s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:inherit;white-space:nowrap}
+button:hover,.btn:hover{background:var(--soft)}
+.go{background:linear-gradient(180deg,#e2414b,#b8161f);border-color:#b8161f;color:#fff;box-shadow:0 4px 12px #c81e2b44,inset 0 1px 0 #fff4}:root .go:hover{background:linear-gradient(180deg,#d32f3a,#9e121a);box-shadow:0 6px 16px #c81e2b66,inset 0 1px 0 #fff4}
+button:active:not(:disabled),.btn:active{scale:.96}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{grid-column:1/-1;background:var(--ui);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px 16px;z-index:3}
+h1{font:600 22px/1.2 "Playpen Sans",cursive;margin:0 6px 0 0;white-space:nowrap;background:linear-gradient(90deg,#c81e2b,#e0862c 60%,#c81e2b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+#tabs{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px}
+#tabs button{flex:none;border-color:transparent;background:none;color:var(--mute)}
+#tabs button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:500;box-shadow:inset 0 -3px 0 var(--red)}
+.tools{display:flex;gap:6px}
+@media(max-width:1100px){.tools span{display:none}.tools button{width:44px;padding:0}}
+@media(max-width:640px){header{flex-wrap:wrap;padding:8px 16px}h1{flex:1 0 100%}.tools{flex:1 0 100%;justify-content:space-between;order:2}#tabs{order:3;flex:1 0 100%}}
+</style>
+<header>
+ <h1>Vision board</h1>
+ <nav id="tabs" aria-label="Lövhələr"></nav>
+ <div class="tools">
+  <button id="bNew" title="Yeni lövhə"><svg class="i"><path d="M10 4v12M4 10h12"/></svg><span>Yeni lövhə</span></button>
+  <button id="bNote" title="Stiker qeyd əlavə et"><svg class="i"><path d="M3 3h14v9l-5 5H3zM12 17v-5h5"/></svg><span>Qeyd</span></button>
+  <button id="bUp" title="Kompüter və ya telefondan şəkil yüklə"><svg class="i"><path d="M3 4h14v12H3zM3 14l4-4 3 3 3-4 4 4M7 7.5v.01"/></svg><span>Şəkil yüklə</span></button>
+  <button id="bDown" title="Lövhəni şəkil kimi endir"><svg class="i"><path d="M10 3v10M6 9l4 4 4-4M4 17h12"/></svg><span>Endir</span></button>
+  <button id="bUndo" title="Geri al (Ctrl+Z)" disabled><svg class="i"><path d="M7 4 3 8l4 4M3 8h9a4 4 0 0 1 0 8H8"/></svg></button>
+  <button id="bPanel" class="go" title="Şəkil axtar" aria-expanded="false"><svg class="i"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 4 4"/></svg><span>Axtar</span></button>
+ </div>
+</header>
+<style>
+#view{overflow:auto;display:grid;background:radial-gradient(55% 45% at 50% -5%,var(--spot),#0000 70%),radial-gradient(120% 90% at 40% 0,var(--wall2),var(--wall));background-attachment:local}
+#size{margin:auto;position:relative}
+#board{position:absolute;left:0;top:0;width:1462px;height:994px;transform-origin:0 0;filter:none;box-shadow:0 40px 70px -16px #1b120a88,0 14px 24px #1b120a44,0 2px 4px #0004;background:#8a5224;animation:boardIn .9s cubic-bezier(.2,.8,.2,1) both}
+#cork{position:absolute;inset:22px;box-shadow:inset 0 0 0 2px #3f230b,inset 0 0 0 4px #e8c98a66,inset 10px 12px 20px #2e1804aa,inset -3px -3px 9px #2e180466}
+#cork::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,#fff3,#fff0 35%),radial-gradient(75% 70% at 50% 42%,#0000 55%,#2e18044d)}
+.w{position:absolute;background:repeating-linear-gradient(var(--a),#5a2f0c30 0 1px,#0000 1px 4px,#fff3 4px 5px,#0000 5px 9px,#5a2f0c1c 9px 11px,#0000 11px 15px),linear-gradient(var(--a),#e4ad6d,#b9783d 45%,#8a5224 80%,#6b3c17)}
+.w.t,.w.b{--a:180deg;left:0;right:0;height:24px}.w.l,.w.r{--a:90deg;top:0;bottom:0;width:24px}
+.w.t{top:0;clip-path:polygon(0 0,100% 0,calc(100% - 24px) 100%,24px 100%)}.w.b{bottom:0;clip-path:polygon(24px 0,calc(100% - 24px) 0,100% 100%,0 100%)}
+.w.l{left:0;clip-path:polygon(0 0,100% 24px,100% calc(100% - 24px),0 100%)}.w.r{right:0;clip-path:polygon(0 24px,100% 0,100% 100%,0 calc(100% - 24px))}
+.it{position:absolute;translate:-50% 0;transform:rotate(var(--r));transform-origin:50% 0;transition:scale .22s cubic-bezier(.2,.8,.3,1.3),box-shadow .25s;color:#1c1c1e;font:500 20px/1.22 "Playpen Sans","Comic Sans MS",cursive;text-align:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.it.ro{cursor:default;touch-action:auto}
+.it.drag{cursor:grabbing;scale:1.06}
+.photo.drag,.note.drag{box-shadow:0 3px 4px #0003,16px 32px 34px #2b170466}
+.pin{transition:translate .22s cubic-bezier(.2,.8,.3,1.4),scale .22s,box-shadow .22s}.drag .pin{translate:0 -9px;scale:1.1;box-shadow:9px 18px 10px #0005}
+@media(hover:hover){.it:not(.ro):not(.drag):hover{scale:1.025}.photo:not(.drag):hover{box-shadow:0 2px 2px #0003,7px 14px 20px #2b170470}}
+.pic img{transition:scale .6s cubic-bezier(.2,.8,.2,1)}.it:hover .pic img{scale:1.05}
+.enter{animation:pinIn .75s var(--d,0ms) cubic-bezier(.2,.85,.3,1.15) both}.enter .pin{animation:pinPop .45s calc(var(--d,0ms) + .45s) cubic-bezier(.3,1.7,.5,1) both}
+.land{animation:land 1s cubic-bezier(.3,.7,.4,1)}
+.leave{animation:leave .34s cubic-bezier(.5,0,.9,.5) forwards;pointer-events:none}
+.photo{background:linear-gradient(#fff,#f4f3ef);padding:9px 9px 0;box-shadow:0 1px 1px #0004,4px 8px 13px #2b170466}
+.pic{position:relative;overflow:hidden;background:#dcdad4;box-shadow:inset 0 0 0 1px #0002}
+.pic img,.pic svg{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pic .slot{position:absolute;inset:0;width:100%;height:100%;border:2px dashed #8d8a82;border-radius:0;background:#e9e7e1;color:#4a4842;font:500 16px/1.2 Rubik,sans-serif;white-space:normal;flex-direction:column;padding:4px}
+.cap{padding:9px 4px 13px;min-height:44px;overflow-wrap:anywhere;outline:0;white-space:pre-wrap}
+.note{padding:30px 14px 22px;min-height:120px;display:grid;place-items:center;box-shadow:0 1px 1px #0003,4px 9px 12px #2b170466;border-radius:1px 1px 16px 2px/1px 1px 7px 2px}
+.note .cap{padding:0;width:100%}
+.cap:empty::before{content:attr(data-ph);opacity:.5}
+.cap:focus{cursor:text;user-select:text;-webkit-user-select:text;background:#2f7de11f}
+.pin{position:absolute;left:50%;top:-13px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 0 7%,#fff0 26%),radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--p),#fff 22%) 0 34%,color-mix(in srgb,var(--p),#000 26%) 39%,var(--p) 46% 60%,color-mix(in srgb,var(--p),#000 40%));box-shadow:5px 9px 6px #0006;pointer-events:none}
+.sel{z-index:9999!important}.sel::after{content:"";position:absolute;inset:-6px;border:3px solid #2f7de1;border-radius:6px;pointer-events:none;animation:glow 2.2s ease-in-out infinite}
+.h{position:absolute;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;background:#2f7de1;border:3px solid #fff;color:#fff;box-shadow:0 2px 6px #0006;touch-action:none;z-index:2}.h:hover{background:#1c63bd}
+.h{animation:pop .35s cubic-bezier(.3,1.7,.5,1) both}.h.rs{right:-20px;bottom:-20px;cursor:nwse-resize}.h.rt{left:-20px;bottom:-20px;cursor:grab}
+#bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center;background:color-mix(in srgb,var(--ui) 86%,#0000);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:8px;border-radius:18px;border:1px solid var(--line);box-shadow:0 14px 40px #0005;animation:barIn .4s cubic-bezier(.2,.9,.3,1.2);z-index:4;max-width:calc(100vw - 24px)}
+#bar .sw{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;border:3px solid var(--ui);box-shadow:0 0 0 1px var(--mute)}
+#bar .sw[aria-pressed=true]{box-shadow:0 0 0 3px #2f7de1}
+#bar button.x{width:44px;padding:0}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:#2b1704;font:600 32px/1.3 "Playpen Sans",cursive}
+#empty div{background:#fffdf6;padding:36px 44px;box-shadow:4px 9px 14px #2b170488;transform:rotate(-2deg);max-width:640px;animation:float 6s ease-in-out infinite}
+#empty button{margin-top:18px;font:500 24px Rubik,sans-serif;min-height:64px;padding:0 26px}
+.over #cork{outline:6px dashed #2f7de1;outline-offset:-14px;animation:dash 1s ease-in-out infinite alternate}
+</style>
+<main id="view"><div id="size"><div id="board">
+ <div id="cork"></div><i class="w t"></i><i class="w b"></i><i class="w l"></i><i class="w r"></i>
+ <div id="items"></div>
+ <div id="empty"><div id="emptyBox">Lövhə açılır…</div></div>
+</div></div></main>
+<style>
+aside{width:372px;background:var(--ui);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;z-index:2;animation:slideIn .45s cubic-bezier(.2,.85,.25,1)}
+aside form{padding:14px 16px 10px;display:flex;gap:8px}
+aside input{flex:1;height:46px;border:1px solid var(--line);border-radius:23px;background:var(--soft);padding:0 18px;font-size:16px}
+aside form .btn{border-radius:23px;min-height:46px}
+#res{flex:1;overflow:auto;padding:4px 16px 20px}
+#res p{margin:6px 0 12px;color:var(--mute);font-size:15px}
+#grid{columns:2;column-gap:8px}
+#grid button{display:block;width:100%;height:auto;min-height:60px;padding:0;margin:0 0 8px;border:0;border-radius:10px;overflow:hidden;break-inside:avoid;background:var(--soft);cursor:grab;animation:fadeUp .5s cubic-bezier(.2,.8,.2,1) both;transition:translate .25s,box-shadow .25s,opacity .2s}
+#grid button:hover{background:var(--soft);translate:0 -3px;box-shadow:0 10px 20px #0003}
+#grid img{display:block;width:100%;transition:scale .5s cubic-bezier(.2,.8,.2,1)}#grid button:hover img{scale:1.07}
+#grid button.busy{opacity:.4;animation:busy .9s ease-in-out infinite alternate}
+#res ol{margin:0 0 16px;padding-left:22px}#res li{margin-bottom:8px}
+#drop{width:100%;min-height:150px;border:2px dashed var(--mute);background:var(--soft);white-space:normal;flex-direction:column;padding:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.chips button{border-radius:22px;background:var(--soft)}.chips button:hover{border-color:var(--red);color:var(--red)}
+@media(max-width:1000px){aside{position:fixed;right:0;top:0;bottom:0;width:min(372px,100vw);box-shadow:-10px 0 30px #0005;z-index:6}}
+#px{align-self:center;padding:0;width:44px;border:0;flex:none}
+dialog{border:0;border-radius:20px;background:var(--ui);color:var(--ink);padding:22px;width:min(430px,calc(100vw - 32px));box-shadow:0 24px 70px #0008}
+dialog[open]{animation:dlg .35s cubic-bezier(.2,.9,.3,1.25)}
+dialog::backdrop{background:#0b1719a6;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+dialog h2{font:600 24px/1.2 "Playpen Sans",cursive;margin:0 0 14px}
+dialog label{display:block;margin-bottom:14px}dialog input[type=text]{width:100%;height:46px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px;font-size:16px}
+dialog label.c{display:flex;gap:10px;align-items:center;min-height:44px;margin:0}dialog input:not([type=text]){width:20px;height:20px;accent-color:var(--red);flex:none}
+dialog .r{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:#1d2a2cf0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;padding:11px 18px;border-radius:14px;z-index:9;max-width:calc(100vw - 32px);box-shadow:0 10px 30px #0006;animation:toastIn .4s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pinIn{0%{opacity:0;translate:-50% -80px;scale:1.18;rotate:-9deg}55%{opacity:1;translate:-50% 6px;scale:.98;rotate:3deg}78%{translate:-50% -2px;rotate:-1.2deg}100%{translate:-50% 0;scale:1;rotate:0deg}}
+@keyframes pinPop{0%{opacity:0;translate:0 -26px;scale:1.6}100%{opacity:1;translate:0 0;scale:1}}
+@keyframes land{0%{rotate:0deg}20%{rotate:4deg}42%{rotate:-2.6deg}62%{rotate:1.3deg}80%{rotate:-.5deg}100%{rotate:0deg}}
+@keyframes leave{to{opacity:0;scale:.45;rotate:16deg;translate:-50% 50px}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 #2f7de166}50%{box-shadow:0 0 0 9px #2f7de100}}
+@keyframes pop{from{scale:0;opacity:0}}
+@keyframes barIn{from{opacity:0;transform:translate(-50%,28px) scale(.94)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-16px) scale(.96)}}
+@keyframes slideIn{from{opacity:0;translate:40px 0}}
+@keyframes fadeUp{from{opacity:0;translate:0 14px;scale:.97}}
+@keyframes dlg{from{opacity:0;scale:.9;translate:0 14px}}
+@keyframes boardIn{from{opacity:0;translate:0 30px}}
+@keyframes float{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(-1deg) translateY(-10px)}}
+@keyframes shine{to{background-position:-200% 0}}
+@keyframes dash{to{outline-offset:-20px;outline-color:#5aa0ff}}
+@keyframes busy{to{opacity:.7}}
+</style>
+<aside id="panel" hidden aria-label="Şəkil axtarışı">
+ <form id="f"><input id="q" type="search" placeholder="Google-da axtar" aria-label="Google-da şəkil axtar" autocomplete="off"><a class="btn go" id="go" href="https://www.google.com/search?udm=2&amp;q=" target="_blank" rel="noopener">Axtar</a><button type="button" id="px" title="Paneli bağla"><svg class="i"><path d="m5 5 10 10M15 5 5 15"/></svg></button></form>
+ <div id="res">
+  <div class="chips" id="chips"></div>
+  <div id="how">
+   <ol id="steps"><li>Sözü yazıb «Axtar» düyməsini bas. Google Şəkillər yeni vərəqdə açılacaq.</li><li>Bəyəndiyin şəkilə sağ klik edib «Şəkli kopyala» seç.</li><li>Bura qayıdıb Ctrl+V (Mac-də ⌘V) bas. Şəkil polaroid kimi lövhəyə düşəcək. Telefonda isə şəkli yadda saxla, sonra aşağıdakı düymə ilə yüklə.</li></ol>
+   <button id="drop" type="button">Kompüter və ya telefondan şəkil seç, yaxud faylı bura burax</button>
+  </div>
+  <div id="live" hidden><p id="msg"></p><div id="grid"></div><button id="more" hidden style="width:100%">Daha çox göstər</button></div>
+ </div>
+</aside>
+<div id="bar" hidden></div>
+<div id="toast" role="status" hidden></div>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<dialog id="dNew"><form method="dialog"><h2>Yeni lövhə</h2>
+ <label>Lövhənin adı<input type="text" id="nName" maxlength="40" placeholder="Məsələn: Leylanın 2027-si"></label>
+ <label class="c"><input type="radio" name="st" id="stT" checked>Hazır düzümlə başla</label>
+ <label class="c"><input type="radio" name="st" id="stE">Boş lövhə</label>
+ <label class="c" id="openL"><input type="checkbox" id="nOpen">Başqaları da bu lövhəyə əlavə edə bilsin</label>
+ <div class="r"><button value="no" formnovalidate>Ləğv et</button><button value="ok" class="go">Yarat</button></div></form></dialog>
+<dialog id="dEd"><form method="dialog"><h2>Lövhəni dəyiş</h2>
+ <label>Lövhənin adı<input type="text" id="eName" maxlength="40"></label>
+ <div class="r"><button value="del" id="eDel">Lövhəni sil</button><button value="no">Ləğv et</button><button value="ok" class="go">Yadda saxla</button></div></form></dialog>
+<script src="art.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body></html>
