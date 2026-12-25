@@ -142,9 +142,9 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const c=el('canvas',
  const tick=()=>{if(!document.hidden){x.clearRect(0,0,w,h);x.fillStyle='#fff';for(const f of fl){f.y+=f.s;f.d+=.012;f.x+=Math.sin(f.d)*.35;if(f.y>h+6){f.y=-6;f.x=Math.random()*w}x.globalAlpha=.3+f.r/7;x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}}requestAnimationFrame(tick)};tick()}
 // Caffecino nişanı: endirilən hər JPG şəklin sağ aşağı küncünə (qızılı, «Merry Christmas» ilə)
 const CUP=new Path2D('M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.6M3 21.5h14M8 2.5c-1 1.2 1 2.3 0 3.6M12 2.5c-1 1.2 1 2.3 0 3.6');
-async function stamp(x,cw,ch){try{await document.fonts.load('400 40px Pacifico')}catch{}
+async function stamp(x,cw,ch,inset=0){try{await document.fonts.load('400 40px Pacifico')}catch{}
  const s=Math.max(.38,Math.min(cw,ch)/1650),fs=34*s,fs2=fs*.42,pad=16*s,ic=fs*1.25;x.save();x.font=`400 ${fs}px Pacifico,cursive`;
- const tw1=x.measureText('Caffecino').width;x.font=`600 ${fs2}px Rubik,sans-serif`;x.letterSpacing=`${1.5*s}px`;const tw=Math.max(tw1,x.measureText('✦ MERRY CHRISTMAS ✦').width+2*s);x.letterSpacing='0px';x.font=`400 ${fs}px Pacifico,cursive`;const bw=pad*2+ic+10*s+tw,bh=fs*2.25,m=Math.max(14,Math.min(cw,ch)*.02),bx=cw-m-bw,by=ch-m-bh;
+ const tw1=x.measureText('Caffecino').width;x.font=`600 ${fs2}px Rubik,sans-serif`;x.letterSpacing=`${1.5*s}px`;const tw=Math.max(tw1,x.measureText('✦ MERRY CHRISTMAS ✦').width+2*s);x.letterSpacing='0px';x.font=`400 ${fs}px Pacifico,cursive`;const bw=pad*2+ic+10*s+tw,bh=fs*2.25,m=Math.max(14,Math.min(cw,ch)*.02),bx=cw-inset-m-bw,by=ch-inset-m-bh;
  x.shadowColor='#0006';x.shadowBlur=12*s;x.shadowOffsetY=3*s;x.fillStyle='#24140bd9';x.beginPath();x.roundRect(bx,by,bw,bh,bh/2);x.fill();x.shadowColor='#0000';
  const gold=x.createLinearGradient(bx,by,bx+bw,by+bh);gold.addColorStop(0,'#a67c1d');gold.addColorStop(.35,'#f6dd8a');gold.addColorStop(.6,'#d4af37');gold.addColorStop(1,'#8a6514');
  x.strokeStyle=gold;x.lineWidth=2*s;x.stroke();x.beginPath();x.roundRect(bx+4*s,by+4*s,bw-8*s,bh-8*s,bh/2-4*s);x.strokeStyle='#d4af3755';x.lineWidth=1*s;x.stroke();
@@ -166,7 +166,7 @@ async function render(){await document.fonts?.ready;const k=2,c=el('canvas');c.w
  const side=(p,h,a,b)=>{x.beginPath();p.forEach(q=>x.lineTo(...q));x.closePath();const g=h?x.createLinearGradient(a,0,b,0):x.createLinearGradient(0,a,0,b);g.addColorStop(0,'#e4ad6d');g.addColorStop(.45,'#b9783d');g.addColorStop(.8,'#8a5224');g.addColorStop(1,'#6b3c17');x.fillStyle=g;x.fill();x.strokeStyle='#6b431a55';x.lineWidth=1;x.stroke()};
  sh('#2e180499',14,0,0);side([[0,0],[W,0],[W-B,B],[B,B]],0,0,B);side([[0,H],[W,H],[W-B,H-B],[B,H-B]],0,H-B,H);side([[0,0],[B,B],[B,H-B],[0,H]],1,0,B);side([[W,0],[W-B,B],[W-B,H-B],[W,H]],1,W-B,W);sh('#0000',0,0,0);x.strokeStyle='#e8c98a66';x.lineWidth=2;x.strokeRect(B+3,B+3,W-2*B-6,H-2*B-6);
  try{x.drawImage(await load('data:image/svg+xml,'+encodeURIComponent(XMAS)),0,0,W,120)}catch{}
- await stamp(x,W,H);
+ await stamp(x,W,H,24);
  return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('Şəkil hazırlanmadı')),'image/jpeg',.92))}
 async function saveFile(blob,name){const filename=(name.replace(/[^\p{L}\d _-]+/gu,'').trim()||'vision-board')+'.jpg';
  if(st.kind=='claude'){const d=await claude.use('downloads');if(!d)throw Error('Burada endirmək olmur. Hesabına daxil olub yenidən yoxla.');return d.save({filename,data:blob})}
